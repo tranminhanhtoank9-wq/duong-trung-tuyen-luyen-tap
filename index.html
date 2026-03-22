@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ Đồ Tư Duy Ngược - Hình Học 7</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        body { font-family: 'Nunito', sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Thanh cuộn sơ đồ */
+        .tree-container::-webkit-scrollbar { height: 10px; width: 10px; }
+        .tree-container::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 5px; border: 2px solid #f8fafc; }
+        .tree-container::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+        
+        // --- INLINE SVG ICONS ---
+        const CheckCircle = () => (
+            <svg className="w-6 h-6 text-green-500 inline-block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        );
+        const HelpCircle = () => (
+            <svg className="w-4 h-4 inline-block mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        );
+        const BookOpen = () => (
+            <svg className="w-6 h-6 mr-2 text-indigo-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        );
+        const Target = () => (
+            <svg className="w-6 h-6 text-red-100 mb-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+        );
+
+        // --- DỮ LIỆU CÂY SƠ ĐỒ ---
+        const problemsData = [
+            {
+                id: 'bai4',
+                title: 'Bài 4: Tam giác GHI',
+                content: 'Cho tam giác GHI. Trên tia đối của GH lấy điểm N sao cho GH=GN. Trên cạnh GI lấy điểm M sao cho GI=3GM. Tia HM cắt NI tại điểm P. Chứng minh P là trung điểm của NI.',
+                tree: {
+                    id: 't_b4', type: 'target', label: 'P là trung điểm của NI',
+                    parents: [
+                        {
+                            id: 'i1_b4', type: 'intermediate',
+                            linkPrompt: "Đoạn HP đóng vai trò gì?",
+                            textParts: ["HP là đường ", " của tam giác NHI"], answers: [["trung tuyến", "trung tuyen"]],
+                            fullText: "HP là đường trung tuyến của ΔNHI",
+                            hint: "Nhìn vào tam giác NHI, đoạn thẳng nối từ đỉnh H đến điểm P (nơi ta cần c/m là trung điểm) đóng vai trò gì?",
+                            parents: [
+                                {
+                                    id: 'i2_b4', type: 'intermediate',
+                                    linkPrompt: "Tia HM phải đi qua đâu?",
+                                    textParts: ["Tia HM đi qua M, suy ra M là ", " của tam giác NHI"], answers: [["trọng tâm", "trong tam"]],
+                                    fullText: "M là trọng tâm của ΔNHI (do tia HM đi qua M)",
+                                    hint: "Để tia HM chứa đường trung tuyến thì điểm M nằm trên đó phải là điểm đặc biệt gì của tam giác?",
+                                    parents: [
+                                        { 
+                                            id: 'h1_b4', type: 'hypothesis', 
+                                            linkPrompt: "Tìm trung tuyến thứ 1",
+                                            textParts: ["Vì GH=GN nên G là trung điểm HN. Suy ra ", " là đường trung tuyến"], answers: [["IG", "GI"]],
+                                            fullText: "IG là trung tuyến (do GH = GN)",
+                                            hint: "Vì GH = GN nên G là trung điểm của đoạn HN. Suy ra đoạn nối từ đỉnh I đến G gọi là gì?"
+                                        },
+                                        { 
+                                            id: 'h2_b4', type: 'hypothesis', 
+                                            linkPrompt: "Vị trí của điểm M?",
+                                            textParts: ["M nằm trên trung tuyến IG và có tỉ lệ GM = ", " GI (do GI=3GM)"], answers: [["1/3", "một phần ba"]],
+                                            fullText: "M ∈ IG và GM = 1/3 GI",
+                                            hint: "Giả thiết cho GI = 3GM. Vậy tỉ lệ đoạn GM so với đoạn GI là bao nhiêu?"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'bai5',
+                title: 'Bài 5: Góc xAy',
+                content: 'Cho góc nhọn xAy. Từ một điểm E trên tia phân giác của góc A, kẻ các đường vuông góc EB, EC đến hai cạnh Ax, Ay. Chứng minh AB = AC.',
+                tree: {
+                    id: 't_b5', type: 'target', label: 'AB = AC',
+                    parents: [
+                        {
+                            id: 'i1_b5', type: 'intermediate',
+                            linkPrompt: "Xét 2 tam giác nào?",
+                            textParts: ["Chứng minh Δ", " = Δ", " (cạnh huyền - góc nhọn)"], 
+                            answers: [["ABE", "BEA", "EAB"], ["ACE", "CEA", "ECA"]],
+                            fullText: "ΔABE = ΔACE (cạnh huyền - góc nhọn)",
+                            hint: "Để suy ra hai cạnh AB và AC bằng nhau, ta cần gắn chúng vào hai tam giác vuông nào?",
+                            parents: [
+                                { 
+                                    id: 'h1_b5', type: 'hypothesis', 
+                                    linkPrompt: "Yếu tố góc vuông?",
+                                    textParts: ["Hai tam giác có góc vuông tại B và C do ", " ⊥ Ax và ", " ⊥ Ay"], answers: [["EB", "BE"], ["EC", "CE"]],
+                                    fullText: "Góc vuông tại B và C (do EB⊥Ax, EC⊥Ay)",
+                                    hint: "Đề bài cho kẻ các đường thẳng nào vuông góc đến 2 cạnh của góc?"
+                                },
+                                { 
+                                    id: 'h2_b5', type: 'hypothesis', 
+                                    linkPrompt: "Yếu tố cạnh huyền?",
+                                    textParts: ["Hai tam giác vuông có chung cạnh huyền là ", ""], answers: [["AE", "EA"]],
+                                    fullText: "Cạnh huyền AE chung",
+                                    hint: "Hai tam giác vuông vừa tìm có chung đoạn thẳng nào?"
+                                },
+                                { 
+                                    id: 'h3_b5', type: 'hypothesis', 
+                                    linkPrompt: "Yếu tố góc nhọn?",
+                                    textParts: ["Hai góc nhọn bằng nhau là góc ", " và góc ", " (do AE là phân giác)"], answers: [["BAE", "EAB", "A1"], ["CAE", "EAC", "A2"]],
+                                    fullText: "Góc BAE = Góc CAE (do AE là phân giác)",
+                                    hint: "Tia phân giác AE chia góc A lớn thành 2 góc nhỏ nào bằng nhau?"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'bai6',
+                title: 'Bài 6: Tam giác DEF',
+                content: 'Cho tam giác DEF. Vẽ trung tuyến EM. Trên tia EM lấy hai điểm G và N sao cho EG = 2/3 EM và M là trung điểm của GN. Gọi P là trung điểm của NF, GP cắt MF tại O. Chứng minh O là trọng tâm của tam giác NGF.',
+                tree: {
+                    id: 't_b6', type: 'target', label: 'O là trọng tâm của ΔNGF',
+                    parents: [
+                        {
+                            id: 'i1_b6', type: 'intermediate',
+                            linkPrompt: "Dấu hiệu nhận biết?",
+                            textParts: ["O là giao điểm của 2 đường ", " trong tam giác NGF"], answers: [["trung tuyến", "trung tuyen", "đường trung tuyến"]],
+                            fullText: "O là giao điểm của hai đường trung tuyến trong ΔNGF",
+                            hint: "Trọng tâm của một tam giác được tạo ra bởi sự cắt nhau của các đường gì?",
+                            parents: [
+                                {
+                                    id: 'i2_b6', type: 'intermediate',
+                                    linkPrompt: "Đó là 2 đường nào?",
+                                    textParts: ["Hai đường trung tuyến đó chính là ", " và ", ""], answers: [["FM", "MF"], ["GP", "PG"]],
+                                    fullText: "Đường FM và đường GP là hai đường trung tuyến",
+                                    hint: "Nhìn vào tam giác NGF, hai đoạn thẳng nào nối từ đỉnh đến trung điểm của cạnh đối diện?",
+                                    parents: [
+                                        { 
+                                            id: 'h1_b6', type: 'hypothesis', 
+                                            linkPrompt: "Cơ sở cho đường FM?",
+                                            textParts: ["Để FM là trung tuyến thì M phải là ", " của đoạn GN (giả thiết)"], answers: [["trung điểm", "trung diem"]],
+                                            fullText: "M là trung điểm GN (giả thiết)",
+                                            hint: "Đề bài cho biết vị trí của điểm M trên đoạn GN như thế nào?"
+                                        },
+                                        { 
+                                            id: 'h2_b6', type: 'hypothesis', 
+                                            linkPrompt: "Cơ sở cho đường GP?",
+                                            textParts: ["Để GP là trung tuyến thì ", " phải là trung điểm của đoạn NF (giả thiết)"], answers: [["P"]],
+                                            fullText: "P là trung điểm NF (giả thiết)",
+                                            hint: "Theo đề bài, điểm nào nằm chính giữa đoạn thẳng NF?"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'bai8',
+                title: 'Bài 8: Tam giác DEF cân',
+                content: 'Cho tam giác DEF cân tại D. Trên cạnh DE và DF lần lượt lấy hai điểm H và K sao cho DH = DK. Gọi giao điểm của EK và FH là O. Chứng minh EK = FH.',
+                tree: {
+                    id: 't_b8', type: 'target', label: 'EK = FH',
+                    parents: [
+                        {
+                            id: 'i1_b8', type: 'intermediate',
+                            linkPrompt: "Xét 2 tam giác nào?",
+                            textParts: ["Ta cần chứng minh Δ", " = Δ", " theo trường hợp c-g-c"], answers: [["DKE", "KDE", "EDK"], ["DHF", "HDF", "FDH"]],
+                            fullText: "ΔDKE = ΔDHF (trường hợp c.g.c)",
+                            hint: "Hai cạnh EK và FH nằm trong hai tam giác lớn nào có chung đỉnh D?",
+                            parents: [
+                                { 
+                                    id: 'h1_b8', type: 'hypothesis', 
+                                    linkPrompt: "Cặp cạnh thứ nhất?",
+                                    textParts: ["Cặp cạnh thứ nhất: DK = ", " (theo giả thiết)"], answers: [["DH", "HD"]],
+                                    fullText: "DK = DH (giả thiết)",
+                                    hint: "Đề bài cho trên cạnh DE và DF lấy 2 điểm sao cho có đoạn thẳng nào bằng với DK?"
+                                },
+                                { 
+                                    id: 'h2_b8', type: 'hypothesis', 
+                                    linkPrompt: "Góc xen giữa?",
+                                    textParts: ["Góc xen giữa: Góc ", " là góc chung"], answers: [["D", "EDF", "FDE"]],
+                                    fullText: "Góc D chung",
+                                    hint: "Hai tam giác DKE và DHF chồng lên nhau và chung nhau góc ở đỉnh nào?"
+                                },
+                                { 
+                                    id: 'h3_b8', type: 'hypothesis', 
+                                    linkPrompt: "Cặp cạnh thứ hai?",
+                                    textParts: ["Cặp cạnh thứ hai: DE = ", " (do tam giác DEF cân tại D)"], answers: [["DF", "FD"]],
+                                    fullText: "DE = DF (do ΔDEF cân tại D)",
+                                    hint: "Tam giác DEF cân tại D thì hai cạnh bên nào bằng nhau?"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ];
+
+        // --- CÁC COMPONENT GIAO DIỆN ---
+
+        // Hình vẽ SVG
+        const GeometryFigure = ({ problemId }) => {
+            switch (problemId) {
+                case 'bai4': return <svg viewBox="0 0 300 250" className="w-full h-full object-contain drop-shadow-sm"><path d="M 150 120 L 50 200 L 250 200 Z" fill="none" stroke="#4338ca" strokeWidth="2"/><line x1="150" y1="120" x2="250" y2="40" stroke="#94a3b8" strokeWidth="2" strokeDasharray="4" /><line x1="250" y1="40" x2="250" y2="200" stroke="#4338ca" strokeWidth="2" /><line x1="50" y1="200" x2="250" y2="120" stroke="#e11d48" strokeWidth="2" /><circle cx="150" cy="120" r="4" fill="#312e81" /> <text x="135" y="115" fontSize="14" fill="#312e81" fontWeight="bold">G</text><circle cx="50" cy="200" r="4" fill="#312e81" /> <text x="35" y="215" fontSize="14" fill="#312e81" fontWeight="bold">H</text><circle cx="250" cy="200" r="4" fill="#312e81" /> <text x="255" y="215" fontSize="14" fill="#312e81" fontWeight="bold">I</text><circle cx="250" cy="40" r="4" fill="#312e81" /> <text x="255" y="45" fontSize="14" fill="#312e81" fontWeight="bold">N</text><circle cx="183.3" cy="146.7" r="4" fill="#312e81" /> <text x="175" y="165" fontSize="14" fill="#312e81" fontWeight="bold">M</text><circle cx="250" cy="120" r="4" fill="#312e81" /> <text x="255" y="125" fontSize="14" fill="#e11d48" fontWeight="bold">P</text><path d="M 95 155 L 105 165 M 100 150 L 110 160" stroke="#64748b" strokeWidth="1.5" /><path d="M 195 75 L 205 85 M 200 70 L 210 80" stroke="#64748b" strokeWidth="1.5" /></svg>;
+                case 'bai5': return <svg viewBox="0 0 300 250" className="w-full h-full object-contain drop-shadow-sm"><line x1="50" y1="125" x2="260" y2="10" stroke="#4338ca" strokeWidth="2" /><text x="265" y="15" fontSize="14" fill="#4338ca" fontWeight="bold">x</text><line x1="50" y1="125" x2="260" y2="240" stroke="#4338ca" strokeWidth="2" /><text x="265" y="245" fontSize="14" fill="#4338ca" fontWeight="bold">y</text><line x1="50" y1="125" x2="260" y2="125" stroke="#94a3b8" strokeDasharray="5,5" strokeWidth="2" /><line x1="220" y1="125" x2="177.5" y2="51.4" stroke="#e11d48" strokeWidth="2" /><line x1="220" y1="125" x2="177.5" y2="198.6" stroke="#e11d48" strokeWidth="2" /><path d="M 177.5 51.4 L 183.5 61.8 L 193.9 55.8 L 187.9 45.4" fill="none" stroke="#e11d48" strokeWidth="1.5"/><path d="M 177.5 198.6 L 187.9 204.6 L 193.9 194.2 L 183.5 188.2" fill="none" stroke="#e11d48" strokeWidth="1.5"/><circle cx="50" cy="125" r="4" fill="#312e81" /> <text x="35" y="130" fontSize="14" fill="#312e81" fontWeight="bold">A</text><circle cx="220" cy="125" r="4" fill="#312e81" /> <text x="225" y="135" fontSize="14" fill="#312e81" fontWeight="bold">E</text><circle cx="177.5" cy="51.4" r="4" fill="#312e81" /> <text x="160" y="45" fontSize="14" fill="#e11d48" fontWeight="bold">B</text><circle cx="177.5" cy="198.6" r="4" fill="#312e81" /> <text x="160" y="215" fontSize="14" fill="#e11d48" fontWeight="bold">C</text><path d="M 80 125 A 30 30 0 0 0 76 110" fill="none" stroke="#312e81" strokeWidth="1.5" /><path d="M 80 125 A 30 30 0 0 1 76 140" fill="none" stroke="#312e81" strokeWidth="1.5" /></svg>;
+                case 'bai6': return <svg viewBox="0 0 300 250" className="w-full h-full object-contain drop-shadow-sm"><path d="M 150 30 L 50 220 L 280 220 Z" fill="none" stroke="#4338ca" strokeWidth="2"/><line x1="50" y1="220" x2="270" y2="93.3" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4" /><line x1="280" y1="220" x2="270" y2="93.3" stroke="#4338ca" strokeWidth="1.5" /><line x1="280" y1="220" x2="215" y2="125" stroke="#e11d48" strokeWidth="2" /><line x1="160" y1="156.7" x2="275" y2="156.7" stroke="#e11d48" strokeWidth="2" /><line x1="178" y1="73" x2="188" y2="83" stroke="#64748b" strokeWidth="1.5" /><line x1="243" y1="168" x2="253" y2="178" stroke="#64748b" strokeWidth="1.5" /><circle cx="150" cy="30" r="4" fill="#312e81" /> <text x="145" y="20" fontSize="14" fill="#312e81" fontWeight="bold">D</text><circle cx="50" cy="220" r="4" fill="#312e81" /> <text x="35" y="235" fontSize="14" fill="#312e81" fontWeight="bold">E</text><circle cx="280" cy="220" r="4" fill="#312e81" /> <text x="285" y="235" fontSize="14" fill="#312e81" fontWeight="bold">F</text><circle cx="215" cy="125" r="4" fill="#312e81" /> <text x="200" y="120" fontSize="14" fill="#312e81" fontWeight="bold">M</text><circle cx="160" cy="156.7" r="4" fill="#312e81" /> <text x="145" y="150" fontSize="14" fill="#312e81" fontWeight="bold">G</text><circle cx="270" cy="93.3" r="4" fill="#312e81" /> <text x="275" y="90" fontSize="14" fill="#312e81" fontWeight="bold">N</text><circle cx="275" cy="156.7" r="4" fill="#312e81" /> <text x="282" y="160" fontSize="14" fill="#e11d48" fontWeight="bold">P</text><circle cx="236.7" cy="156.7" r="4" fill="#312e81" /> <text x="230" y="145" fontSize="14" fill="#e11d48" fontWeight="bold">O</text></svg>;
+                case 'bai8': return <svg viewBox="0 0 300 250" className="w-full h-full object-contain drop-shadow-sm"><path d="M 150 30 L 30 220 L 270 220 Z" fill="none" stroke="#4338ca" strokeWidth="2"/><line x1="30" y1="220" x2="222" y2="144" stroke="#e11d48" strokeWidth="2" /><line x1="270" y1="220" x2="78" y2="144" stroke="#e11d48" strokeWidth="2" /><path d="M 110 82 L 118 92 M 106 85 L 114 95" stroke="#64748b" strokeWidth="1.5" /><path d="M 182 82 L 190 92 M 186 85 L 194 95" stroke="#64748b" strokeWidth="1.5" /><circle cx="150" cy="30" r="4" fill="#312e81" /> <text x="145" y="20" fontSize="14" fill="#312e81" fontWeight="bold">D</text><circle cx="30" cy="220" r="4" fill="#312e81" /> <text x="15" y="235" fontSize="14" fill="#312e81" fontWeight="bold">E</text><circle cx="270" cy="220" r="4" fill="#312e81" /> <text x="275" y="235" fontSize="14" fill="#312e81" fontWeight="bold">F</text><circle cx="78" cy="144" r="4" fill="#312e81" /> <text x="55" y="140" fontSize="14" fill="#e11d48" fontWeight="bold">H</text><circle cx="222" cy="144" r="4" fill="#312e81" /> <text x="235" y="140" fontSize="14" fill="#e11d48" fontWeight="bold">K</text><circle cx="150" cy="172.5" r="4" fill="#312e81" /> <text x="145" y="195" fontSize="14" fill="#e11d48" fontWeight="bold">O</text></svg>;
+                default: return null;
+            }
+        };
+
+        // Component Mũi tên có Nhãn (Prompt)
+        const ConnectionArrow = ({ prompt }) => (
+            <div className="flex flex-col items-center my-1 relative w-full group">
+                {/* Đường dẫn thẳng */}
+                <div className="w-0.5 h-14 sm:h-16 bg-indigo-200 relative transition-all">
+                    {/* Nhãn câu hỏi dán trên đường nối */}
+                    {prompt && (
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200 text-[11px] sm:text-xs font-semibold text-indigo-700 whitespace-nowrap shadow-sm z-20 group-hover:scale-105 transition-transform duration-200 flex items-center">
+                            <span className="text-indigo-400 mr-1">💡</span> {prompt}
+                        </div>
+                    )}
+                </div>
+                {/* Tam giác chỉ xuống */}
+                <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-indigo-300"></div>
+            </div>
+        );
+
+        // --- COMPONENT NODE NHẬP LIỆU ---
+        const InteractiveTreeNode = ({ node, onSolveNode }) => {
+            // Target Node chỉ để hiển thị
+            if (node.type === 'target') {
+                return (
+                    <div className="flex flex-col items-center mx-2">
+                        {/* 1. Hiển thị khối Target trước (nằm trên cùng) */}
+                        <div className="p-4 rounded-xl border-2 border-red-500 bg-red-50 shadow-md text-center w-64 flex flex-col items-center justify-center min-h-[90px] z-10 relative overflow-hidden">
+                            <div className="absolute -right-4 -top-4 opacity-10"><Target /></div>
+                            <Target />
+                            <span className="text-[11px] font-bold uppercase tracking-wider mb-1 px-2 py-0.5 rounded-full bg-red-200 text-red-800">Mục tiêu c/m</span>
+                            <span className="font-bold text-[15px] text-red-900">{node.label}</span>
+                        </div>
+                        
+                        {/* 2. Hiển thị các nhánh con (các điều kiện cần để c/m target) nằm bên dưới */}
+                        {node.parents && node.parents.length > 0 && (
+                            <div className="flex items-start justify-center mt-1">
+                                {node.parents.map((p) => (
+                                    <div key={p.id} className="flex flex-col items-center mx-2 sm:mx-6">
+                                        <ConnectionArrow prompt={p.linkPrompt} />
+                                        <InteractiveTreeNode node={p} onSolveNode={onSolveNode} />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            // Logic xử lý nhập liệu cho các Node khác
+            const [values, setValues] = useState(Array(node.answers.length).fill(''));
+            const [status, setStatus] = useState('idle'); // idle, error, correct
+            const [showHint, setShowHint] = useState(false);
+
+            // Reset state khi đổi bài
+            useEffect(() => {
+                setValues(Array(node.answers.length).fill(''));
+                setStatus('idle');
+                setShowHint(false);
+            }, [node.id]);
+
+            const handleChange = (i, val) => {
+                const newVals = [...values];
+                newVals[i] = val;
+                setValues(newVals);
+                if (status === 'error') setStatus('idle');
+            };
+
+            const checkAnswers = () => {
+                const normalize = (str) => str.trim().toLowerCase().replace(/\s+/g, ' ');
+                const isCorrect = node.answers.every((ansArr, i) =>
+                    ansArr.some(ans => normalize(values[i]) === normalize(ans))
+                );
+                
+                if (isCorrect) {
+                    setStatus('correct');
+                    onSolveNode();
+                } else {
+                    setStatus('error');
+                }
+            };
+
+            // Giao diện màu sắc theo loại khối
+            const typeConfig = node.type === 'hypothesis' 
+                ? { bg: 'bg-green-50', border: 'border-green-300', text: 'text-green-800', tag: 'Giả thiết', tagBg: 'bg-green-200 text-green-800', inputLine: 'border-green-400 focus:border-green-600', btn: 'bg-green-600 hover:bg-green-700', icon: '📝' }
+                : { bg: 'bg-blue-50', border: 'border-blue-300', text: 'text-blue-800', tag: 'Suy luận', tagBg: 'bg-blue-200 text-blue-800', inputLine: 'border-blue-400 focus:border-blue-600', btn: 'bg-blue-600 hover:bg-blue-700', icon: '🧠' };
+
+            const isCorrect = status === 'correct';
+
+            return (
+                <div className="flex flex-col items-center mx-2">
+                    {/* 1. Thẻ nhập liệu / hiển thị (nằm phía trên) */}
+                    <div className={`p-5 rounded-xl border-2 w-80 sm:w-96 shadow-sm flex flex-col items-center min-h-[120px] transition-all duration-300 z-10 bg-white ${isCorrect ? `border-transparent ${typeConfig.bg} shadow-md ring-2 ring-offset-2 ring-${typeConfig.border.split('-')[1]}-400` : 'border-slate-300 hover:border-slate-400'}`}>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider mb-3 px-3 py-0.5 rounded-full flex items-center gap-1 ${typeConfig.tagBg}`}>
+                            <span>{typeConfig.icon}</span> {typeConfig.tag}
+                        </span>
+
+                        {isCorrect ? (
+                            <div className={`text-center font-bold text-[15px] ${typeConfig.text} fade-in flex items-center justify-center h-full leading-relaxed`}>
+                                {node.fullText}
+                            </div>
+                        ) : (
+                            <div className="w-full flex flex-col items-center">
+                                <div className="text-center font-semibold text-slate-700 leading-8 mb-4">
+                                    {node.textParts.map((part, i) => (
+                                        <React.Fragment key={i}>
+                                            <span>{part}</span>
+                                            {i < node.answers.length && (
+                                                <input
+                                                    type="text"
+                                                    value={values[i]}
+                                                    onChange={(e) => handleChange(i, e.target.value)}
+                                                    className={`w-20 sm:w-28 mx-1 text-center border-b-2 bg-slate-50 font-bold text-slate-800 outline-none transition-colors px-1 py-0.5 ${status === 'error' ? 'border-red-500 bg-red-50 text-red-600' : typeConfig.inputLine}`}
+                                                    placeholder="..."
+                                                    onKeyDown={(e) => e.key === 'Enter' && checkAnswers()}
+                                                />
+                                            )}
+                                        </React.Fragment>
+                                    ))}
+                                </div>
+
+                                {status === 'error' && <p className="text-red-500 text-xs font-bold mb-3 fade-in">Chưa chính xác, thử lại nhé!</p>}
+                                
+                                {showHint && (
+                                    <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 text-xs p-3 rounded-lg w-full mb-3 italic fade-in leading-relaxed text-center">
+                                        {node.hint}
+                                    </div>
+                                )}
+
+                                <div className="flex gap-2 w-full mt-auto">
+                                    <button 
+                                        onClick={() => setShowHint(!showHint)}
+                                        className="flex-1 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider transition-colors flex items-center justify-center"
+                                    >
+                                        <HelpCircle /> Gợi ý
+                                    </button>
+                                    <button 
+                                        onClick={checkAnswers}
+                                        className={`flex-1 py-2 rounded-lg text-white font-bold text-[11px] uppercase tracking-wider transition-colors shadow-sm ${typeConfig.btn}`}
+                                    >
+                                        Kiểm tra
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 2. Đệ quy các nhánh điều kiện nhỏ hơn tẻ ra bên dưới */}
+                    {node.parents && node.parents.length > 0 && (
+                        <div className="flex items-start justify-center mt-1">
+                            {node.parents.map((p) => (
+                                <div key={p.id} className="flex flex-col items-center mx-2 sm:mx-6">
+                                    <ConnectionArrow prompt={p.linkPrompt} />
+                                    <InteractiveTreeNode node={p} onSolveNode={onSolveNode} />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- COMPONENT CHÍNH ---
+        const App = () => {
+            const [activeId, setActiveId] = useState(problemsData[0].id);
+            const activeProblem = useMemo(() => problemsData.find(p => p.id === activeId), [activeId]);
+            
+            const [solvedCount, setSolvedCount] = useState(0);
+
+            // Hàm đếm tổng số node
+            const getTotalNodes = (node) => {
+                let count = node.type !== 'target' ? 1 : 0;
+                if (node.parents) {
+                    node.parents.forEach(p => count += getTotalNodes(p));
+                }
+                return count;
+            };
+
+            const totalNodes = useMemo(() => getTotalNodes(activeProblem.tree), [activeProblem]);
+
+            useEffect(() => {
+                setSolvedCount(0);
+            }, [activeId]);
+
+            const handleSolveNode = () => {
+                setSolvedCount(prev => prev + 1);
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col items-center py-8 px-4 font-sans text-slate-800">
+                    <div className="max-w-7xl w-full flex flex-col gap-6">
+                        
+                        {/* HEADER & CHỌN BÀI */}
+                        <header className="text-center">
+                            <h1 className="text-3xl sm:text-4xl font-extrabold text-indigo-900 mb-2">Sơ Đồ Phân Tích Hình Học</h1>
+                            <p className="text-slate-600 font-medium">Học sinh rèn tư duy: "Để có Kết luận -> Ta cần Điều kiện gì?"</p>
+                        </header>
+                        
+                        <div className="flex flex-wrap justify-center gap-3">
+                            {problemsData.map(p => (
+                                <button
+                                    key={p.id}
+                                    onClick={() => setActiveId(p.id)}
+                                    className={`px-5 py-2.5 rounded-full font-bold transition-all shadow-sm border ${
+                                        activeId === p.id 
+                                            ? 'bg-indigo-600 border-indigo-700 text-white shadow-indigo-500/30 ring-2 ring-indigo-300 ring-offset-2' 
+                                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                                    }`}
+                                >
+                                    {p.title.split(':')[0]}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* KHU VỰC ĐỀ BÀI VÀ HÌNH VẼ */}
+                        <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6 flex flex-col md:flex-row gap-8">
+                            <div className="flex-1 flex flex-col justify-center">
+                                <h2 className="text-2xl font-bold text-indigo-800 mb-4 flex items-center">
+                                    <BookOpen /> {activeProblem.title}
+                                </h2>
+                                <p className="text-slate-700 leading-relaxed bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 italic">
+                                    {activeProblem.content}
+                                </p>
+                                
+                                {/* Thanh Tiến Độ */}
+                                <div className="mt-6">
+                                    <div className="flex justify-between items-end mb-2">
+                                        <span className="text-sm font-bold text-slate-500 uppercase tracking-wider">Tiến độ phân tích sơ đồ</span>
+                                        <span className="text-lg font-black text-indigo-600">{solvedCount}/{totalNodes}</span>
+                                    </div>
+                                    <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                                        <div 
+                                            className="h-full bg-gradient-to-r from-indigo-400 to-indigo-600 transition-all duration-700 ease-out" 
+                                            style={{ width: `${(solvedCount / totalNodes) * 100}%` }}
+                                        ></div>
+                                    </div>
+                                </div>
+
+                                {solvedCount === totalNodes && (
+                                    <div className="mt-6 bg-green-50 border-2 border-green-500 p-4 rounded-xl flex items-center gap-4 fade-in">
+                                        <CheckCircle />
+                                        <div>
+                                            <h3 className="font-bold text-green-800">Hoàn thành xuất sắc!</h3>
+                                            <p className="text-green-700 text-sm">Em đã bóc tách xong toàn bộ bài toán. Giờ hãy nhìn từ dưới (Giả thiết) lên trên (Mục tiêu) để tự trình bày lời giải nhé.</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="w-full md:w-1/3 bg-slate-50 rounded-xl border border-slate-100 p-4 flex items-center justify-center min-h-[200px]">
+                                <GeometryFigure problemId={activeProblem.id} />
+                            </div>
+                        </div>
+
+                        {/* KHU VỰC SƠ ĐỒ CÂY TƯ DUY */}
+                        <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6 lg:p-10 relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-400 via-sky-400 to-indigo-400"></div>
+                            
+                            <div className="tree-container overflow-x-auto overflow-y-hidden pb-4 pt-2 flex justify-center min-w-max items-start">
+                                {/* Component đệ quy gốc */}
+                                <InteractiveTreeNode key={activeProblem.id} node={activeProblem.tree} onSolveNode={handleSolveNode} />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
